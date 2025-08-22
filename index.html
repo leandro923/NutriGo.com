@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nutrigo – Tienda multisucursal</title>
+  <style>
+    :root {
+      --brand: #1f8a70; /* verde */
+      --brand-dark: #136351;
+      --bg: #f6faf8;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box }
+    html, body { margin:0; padding:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji','Segoe UI Emoji'; color: var(--text); background: var(--bg); }
+    a { color: inherit; text-decoration: none }
+    .container { max-width: 1100px; margin: 0 auto; padding: 16px }
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(255,255,255,.8); backdrop-filter: saturate(180%) blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav { display:flex; align-items:center; gap:16px; padding: 10px 16px }
+    .logo { display:flex; align-items:center; gap:10px; font-weight: 800; letter-spacing: .3px }
+    .logo-mark { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, var(--brand), var(--brand-dark)); display:grid; place-items:center; color:white; font-weight:900 }
+    .badge { font-size: 12px; padding: 6px 10px; border:1px solid var(--border); border-radius: 999px; background: #fff; color: var(--muted) }
+    .btn { border: 1px solid var(--border); background:#fff; padding: 10px 14px; border-radius: 12px; cursor:pointer; transition:.2s; font-weight:600 }
+    .btn:hover { transform: translateY(-1px) }
+    .btn-primary { background: var(--brand); border-color: var(--brand); color:#fff }
+    .btn-primary:hover{ background: var(--brand-dark) }
+    .btn-danger { background: var(--danger); border-color: var(--danger); color:#fff }
+    .grid { display:grid; gap:16px }
+    .products { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)) }
+    .card { background: var(--card); border:1px solid var(--border); border-radius: 16px; padding: 14px; display:flex; flex-direction:column; gap:10px }
+    .card img { width:100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; background:#f2f2f2 }
+    .price { font-weight:800 }
+    .muted { color: var(--muted) }
+    .toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center }
+    .input, select, textarea { width:100%; padding: 10px 12px; border:1px solid var(--border); border-radius: 10px; background:#fff }
+    .row { display:flex; gap:10px }
+    .row > * { flex: 1 }
+
+    /* Layout with cart sidebar */
+    .shop { display:grid; grid-template-columns: 1fr; gap:20px }
+    @media (min-width: 980px){ .shop { grid-template-columns: 1fr 360px } }
+
+    .cart { position: sticky; top: 72px; align-self: start }
+    .cart .items { display:flex; flex-direction: column; gap:10px; max-height: 50vh; overflow:auto; padding-right:6px }
+    .cart-item { display:grid; grid-template-columns: 56px 1fr auto; gap:10px; align-items:center; border:1px solid var(--border); border-radius: 12px; padding:8px; background:#fff }
+    .qty { display:flex; align-items:center; gap:6px }
+    .qty button { width:28px; height:28px; border-radius: 8px }
+
+    .chip { font-size:12px; padding:4px 8px; background:#f1f5f9; border-radius:999px; border:1px solid var(--border) }
+    .foot { display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-weight:800 }
+
+    .section { background:#fff; border:1px solid var(--border); border-radius: 16px; padding: 14px }
+
+    .hidden { display:none !important }
+
+    .footer { color: var(--muted); padding: 20px; text-align:center }
+
+    /* Contenedor de sucursales */
+#listaSucursales {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+  justify-items: center; /* centra horizontalmente las tarjetas */
+  align-items: stretch;  /* que todas tengan la misma altura */
+}
+
+/* Cada tarjeta */
+#listaSucursales .card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between; /* separa logo/nombre del botón */
+  align-items: center;
+  padding: 16px;
+  min-height: 180px; /* ajusta según lo que quieras */
+  text-align: center; /* centra el texto */
+}
+
+#listaSucursales .card img {
+  height: 50px;
+  width: 50px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+#listaSucursales .card h3 {
+  font-size: 16px;
+  margin: 4px 0;
+}
+
+#listaSucursales .card .muted {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+#listaSucursales .card button {
+  width: 100%;
+  max-width: 180px;
+}
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav container">
+       <div class="logo">
+        <img id="logoSucursal" src="NutriGoLogo.jpg.jpg" alt="Logo Nutrigo" style="height:35px; margin-top:5px;">
+        <div>
+          Nutrigo <span class="badge">Tienda multisucursal</span>
+        </div>
+      </div>
+      <div style="margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+        <span class="chip" id="sucursalActive">Sucursal: —</span>
+        <button class="btn" id="btnCambiarSucursal">Cambiar sucursal</button>
+        <button class="btn" id="btnVerPedidos">Pedidos por WhatsApp</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Selector de sucursal -->
+    <section class="section" id="selectorSucursal">
+      <h2>Elegí tu sucursal</h2>
+      <p class="muted">Cada sucursal tiene su propio stock, precios y WhatsApp.</p>
+
+      <div class="grid products" id="listaSucursales"></div>
+    </section>
+
+    <!-- Tienda -->
+    <section id="tienda" class="hidden">
+      <div class="toolbar section">
+        <div class="row">
+          <div style="flex:2">
+            <input class="input" id="buscador" placeholder="Buscar productos… (ej. yerba, frutos secos)" />
+          </div>
+          <div>
+            <select id="filtroCategoria" class="input">
+              <option value="">Todas las categorías</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="shop">
+        <div>
+          <div class="grid products" id="listaProductos"></div>
+        </div>
+
+        <!-- Carrito -->
+        <aside class="cart section">
+          <h3>Carrito</h3>
+          <div class="items" id="cartItems"></div>
+          <div class="section" style="margin-top:12px">
+            <div class="row">
+              <select id="metodoEntrega" class="input">
+                <option value="retiro">Retiro en sucursal (sin costo)</option>
+                <option value="envio">Envío a domicilio</option>
+              </select>
+              <select id="zonaEnvio" class="input hidden"></select>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <input id="nombreCliente" class="input" placeholder="Tu nombre" />
+            </div>
+            <div class="row" style="margin-top:8px">
+              <input id="direccionCliente" class="input hidden" placeholder="Dirección para el envío" />
+            </div>
+            <div class="foot">
+              <span>Total</span>
+              <span id="cartTotal" class="price">$0</span>
+            </div>
+            <button class="btn btn-primary" id="btnCheckout" style="width:100%; margin-top:10px">Confirmar por WhatsApp</button>
+            <button class="btn" id="btnVaciar" style="width:100%; margin-top:6px">Vaciar carrito</button>
+          </div>
+        </aside>
+      </div>
+
+    </section>
+  </main>
+
+  <div class="footer">© <span id="year"></span> Nutrigo. Demo creada para propuesta de tienda multisucursal.</div>
+
+  <script>
+    // ====== Datos de ejemplo (EDITABLES) ======
+    // ⚠️ Reemplazar teléfonos por los oficiales de cada sucursal (formato internacional sin + ni guiones)
+    
+    const SUCURSALES = [
+  { id: "parana_blas", nombre: "Nutrigo Paraná - Blas Parera 170", direccion: "Blas Parera 170, Paraná, E.R.", telefono: "5493435359666", logo: "NutriGoLogo.jpg.jpg" },
+  { id: "parana_25junio", nombre: "Nutrigo Paraná - 25 de Junio 78", direccion: "25 de Junio 78, Paraná, E.R.", telefono: "5493435359666", logo: "NutriGoLogo.jpg.jpg" },
+  { id: "parana_terminal", nombre: "Nutrigo Paraná - Terminal de Ómnibus", direccion: "Terminal Local 20, Paraná, E.R.", telefono: "5493435183602", logo: "NutriGoLogo.jpg.jpg" },
+  { id: "parana_americas", nombre: "Nutrigo Paraná - Av. de las Américas 3196", direccion: "Av. de las Américas 3196, Paraná, E.R.", telefono: "5493436209762", logo: "NutriGoLogo.jpg.jpg" },
+  { id: "parana_lapaz", nombre: "Nutrigo Paraná - La Paz 458", direccion: "La Paz 458, Paraná, E.R.", telefono: "5493435037210", logo: "NutriGoLogo.jpg.jpg" },
+  { id: "concordia", nombre: "Nutrigo Concordia - Catamarca 62", direccion: "Catamarca 62, Concordia, E.R.", telefono: "5493454968181", logo: "NutriGoLogo.jpg.jpg" },
+  { id: "lib_sanmartin", nombre: "Nutrigo Libertador San Martín - Luis Pasteur 84", direccion: "Luis Pasteur 84, Libertador San Martín, E.R.", telefono: "5493436230199", logo: "NutriGoLogo.jpg.jpg" },
+  { id: "crespo", nombre: "Nutrigo Crespo - 25 de Mayo 1080", direccion: "25 de Mayo 1080, Crespo, E.R.", telefono: "5493434060064", logo: "NutriGoLogo.jpg.jpg" },
+  { id: "oroverde", nombre: "Nutrigo Oro Verde - Los Jacarandaes 468", direccion: "Los Jacarandaes 468, Oro Verde, E.R.", telefono: "5493435039326", logo: "NutriGoLogo.jpg.jpg" },
+
+  { id: "santafe_irigoyen", nombre: "Nutrigo Santa Fe - Hipólito Irigoyen 2377", direccion: "Hipólito Irigoyen 2377, Santa Fe", telefono: "5493425922339", logo: "NutriGoLogo.jpg.jpg" },
+  { id: "santafe_derqui", nombre: "Nutrigo Santa Fe - Santiago Derqui 2602", direccion: "Santiago Derqui 2602, Santa Fe", telefono: "5493425842408", logo: "NutriGoLogo.jpg.jpg" },
+  { id: "rosario", nombre: "Nutrigo Rosario - Alem 1332", direccion: "Alem 1332, Rosario", telefono: "5493412107323", logo: "NutriGoLogo.jpg.jpg" },
+  { id: "esperanza", nombre: "Nutrigo Esperanza - Av. Colonizadores 1311", direccion: "Av. Colonizadores 1311, Esperanza", telefono: "5493496514668", logo: "NutriGoLogo.jpg.jpg" },
+  { id: "rafaela", nombre: "Nutrigo Rafaela - Colón 291", direccion: "Colón 291, Rafaela", telefono: "5493492214095", logo: "NutriGoLogo.jpg.jpg" },
+
+  { id: "bsas", nombre: "Nutrigo Buenos Aires - Balbín 2646", direccion: "Balbín 2646, Buenos Aires", telefono: "5491137769248", logo: "NutriGoLogo.jpg.jpg" },
+
+  { id: "posadas", nombre: "Nutrigo Posadas - Colón 2209", direccion: "Colón 2209, Posadas, Misiones", telefono: "5493764894947", logo: "NutriGoLogo.jpg.jpg" }
+];
+
+
+
+    // Catálogo unificado con variantes por sucursal (stock/precio por sucursal)
+    const CATALOGO = [
+      {
+        id: 'te-verde', nombre: 'Té Verde', categoria: 'Infusiones', imagen: 'https://images.unsplash.com/photo-1498804103079-a6351b050096?q=80&w=800&auto=format&fit=crop',
+        variantes: {
+          'parana_blas': { precio: 3500, stock: 20 },
+          'parana_americas': { precio: 3600, stock: 12 },
+          'rosario': { precio: 3800, stock: 15 },
+          'santafe_irigoyen': { precio: 3700, stock: 10 },
+        }
+      },
+      {
+        id: 'mix-frutos', nombre: 'Mix de Frutos Secos 250g', categoria: 'Snacks', imagen: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?q=80&w=800&auto=format&fit=crop',
+        variantes: {
+          'parana_blas': { precio: 5900, stock: 25 },
+          'parana_americas': { precio: 6000, stock: 8 },
+          'rosario': { precio: 6400, stock: 18 },
+          'santafe_irigoyen': { precio: 6200, stock: 10 },
+        }
+      },
+      {
+        id: 'harina-almendra', nombre: 'Harina de Almendras 500g', categoria: 'Repostería', imagen: 'https://images.unsplash.com/photo-1604908554007-46dc6dc9cb7b?q=80&w=800&auto=format&fit=crop',
+        variantes: {
+          'parana_blas': { precio: 9300, stock: 9 },
+          'parana_americas': { precio: 9400, stock: 6 },
+          'rosario': { precio: 9700, stock: 5 },
+          'santafe_irigoyen': { precio: 9500, stock: 7 },
+        }
+      },
+      {
+        id: 'yerba-organica', nombre: 'Yerba Mate Orgánica 1kg', categoria: 'Infusiones', imagen: 'https://images.unsplash.com/photo-1546549039-49c88b0b7a1d?q=80&w=800&auto=format&fit=crop',
+        variantes: {
+          'parana_blas': { precio: 8200, stock: 14 },
+          'parana_americas': { precio: 8400, stock: 10 },
+          'rosario': { precio: 8700, stock: 11 },
+          'santafe_irigoyen': { precio: 8600, stock: 9 },
+        }
+      },
+      {
+        id: 'proteina-vegana', nombre: 'Proteína Vegana 1kg', categoria: 'Suplementos', imagen: 'https://images.unsplash.com/photo-1520473378652-85d9c4aee6cf?q=80&w=800&auto=format&fit=crop',
+        variantes: {
+          'parana_blas': { precio: 29400, stock: 6 },
+          'parana_americas': { precio: 29900, stock: 4 },
+          'rosario': { precio: 30900, stock: 5 },
+          'santafe_irigoyen': { precio: 30500, stock: 3 },
+        }
+      }
+    ];
+
+    // ====== Estado ======
+    const $ = (sel) => document.querySelector(sel);
+    const fmt = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
+
+    let sucursal = null; // objeto sucursal activa
+    let carrito = [];    // [{id, nombre, precio, qty}]
+
+    // Persistencia por sucursal
+    const keyCart = () => `nutrigo_cart_${sucursal?.id || 'none'}`;
+
+    // ====== Render sucursales ======
+    function renderSucursales(){
+  const cont = $('#listaSucursales');
+  cont.innerHTML = '';
+  SUCURSALES.forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `
+      <div style="display:flex; gap:10px; align-items:center">
+        <img src="${s.logo}" alt="Logo ${s.nombre}" style="height:35px; width:35px; border-radius:5px;" />
+        <div>
+          <h3 style="margin:0">${s.nombre}</h3>
+          <div class="muted" style="font-size:14px">${s.direccion}</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" data-sucursal="${s.id}">Elegir esta sucursal</button>
+    `;
+    cont.appendChild(el);
+  });
+
+  cont.querySelectorAll('button[data-sucursal]').forEach(btn => {
+    btn.addEventListener('click', () => seleccionarSucursal(btn.dataset.sucursal));
+  });
+}
+
+ 
+    // ====== Selección de sucursal ======
+    function seleccionarSucursal(id){
+      sucursal = SUCURSALES.find(s => s.id === id);
+      if(!sucursal) return;
+      $('#selectorSucursal').classList.add('hidden');
+      $('#tienda').classList.remove('hidden');
+      $('#sucursalActive').textContent = `Sucursal: ${sucursal.nombre}`;
+      // Cargar carrito guardado
+      carrito = JSON.parse(localStorage.getItem(keyCart()) || '[]');
+      // Preparar filtros y render
+      cargarCategorias();
+      renderProductos();
+      renderCart();
+      prepararEnvios();
+    }
+    
+
+    // Botón cambiar sucursal
+    $('#btnCambiarSucursal').addEventListener('click', () => {
+      // Guardar carrito actual antes de cambiar
+      if(sucursal) localStorage.setItem(keyCart(), JSON.stringify(carrito));
+      $('#tienda').classList.add('hidden');
+      $('#selectorSucursal').classList.remove('hidden');
+      $('#sucursalActive').textContent = 'Sucursal: —';
+      sucursal = null; carrito = [];
+    });
+
+    // ====== Productos ======
+    function cargarCategorias(){
+      const cats = Array.from(new Set(CATALOGO.map(p => p.categoria))).sort();
+      const sel = $('#filtroCategoria');
+      sel.innerHTML = '<option value="">Todas las categorías</option>' + cats.map(c => `<option>${c}</option>`).join('');
+    }
+
+    function productosVisibles(){
+      const term = $('#buscador').value.trim().toLowerCase();
+      const cat = $('#filtroCategoria').value;
+      return CATALOGO.filter(p => p.variantes[sucursal.id])
+        .filter(p => !cat || p.categoria === cat)
+        .filter(p => !term || p.nombre.toLowerCase().includes(term) || p.categoria.toLowerCase().includes(term));
+    }
+
+    function renderProductos(){
+      const cont = $('#listaProductos');
+      cont.innerHTML = '';
+      const list = productosVisibles();
+      if(list.length === 0){ cont.innerHTML = '<div class="muted">No hay resultados.</div>'; return; }
+
+      list.forEach(p => {
+        const v = p.variantes[sucursal.id];
+        const el = document.createElement('div');
+        el.className = 'card';
+        const agotado = v.stock <= 0;
+        el.innerHTML = `
+          <img src="${p.imagen}" alt="${p.nombre}" loading="lazy" />
+          <div style="display:flex; justify-content:space-between; gap:8px; align-items:center">
+            <div>
+              <h3 style="margin:0 0 4px 0">${p.nombre}</h3>
+              <div class="muted" style="font-size:12px">${p.categoria}</div>
+            </div>
+            <div class="price">${fmt(v.precio)}</div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center">
+            <span class="chip">Stock: ${v.stock}</span>
+            <div class="row" style="max-width:180px">
+              <input type="number" min="1" value="1" class="input" id="qty-${p.id}" />
+              <button class="btn ${agotado ? '' : 'btn-primary'}" ${agotado ? 'disabled' : ''} data-add="${p.id}">${agotado ? 'Agotado' : 'Agregar'}</button>
+            </div>
+          </div>
+        `;
+        cont.appendChild(el);
+      });
+
+      cont.querySelectorAll('button[data-add]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.add;
+          const qty = Math.max(1, parseInt(document.getElementById(`qty-${id}`).value || '1', 10));
+          addToCart(id, qty);
+        });
+      });
+    }
+
+    $('#buscador').addEventListener('input', renderProductos);
+    $('#filtroCategoria').addEventListener('change', renderProductos);
+
+    // ====== Carrito ======
+    function addToCart(productId, qty){
+      const p = CATALOGO.find(x => x.id === productId);
+      if(!p) return;
+      const v = p.variantes[sucursal.id];
+      const existing = carrito.find(i => i.id === productId);
+      const newQty = (existing?.qty || 0) + qty;
+      if(newQty > v.stock){
+        alert(`Solo hay ${v.stock} unidades de "${p.nombre}" en esta sucursal.`);
+        return;
+      }
+      if(existing){ existing.qty = newQty; }
+      else { carrito.push({ id: p.id, nombre: p.nombre, precio: v.precio, qty: qty }); }
+      persist();
+      renderCart();
+    }
+
+    function updateQty(productId, qty){
+      const p = CATALOGO.find(x => x.id === productId);
+      if(!p) return;
+      const v = p.variantes[sucursal.id];
+      const it = carrito.find(i => i.id === productId);
+      if(!it) return;
+      if(qty <= 0){ removeFromCart(productId); return; }
+      if(qty > v.stock){ alert(`Stock máximo: ${v.stock}`); return; }
+      it.qty = qty; persist(); renderCart();
+    }
+
+    function removeFromCart(productId){
+      carrito = carrito.filter(i => i.id !== productId);
+      persist(); renderCart();
+    }
+
+    function vaciarCarrito(){ carrito = []; persist(); renderCart(); }
+
+    function cartTotal(){
+      const subtotal = carrito.reduce((acc, i) => acc + i.precio * i.qty, 0);
+      const envio = calcEnvio();
+      return subtotal + (envio || 0);
+    }
+
+    function renderCart(){
+      const cont = $('#cartItems');
+      cont.innerHTML = '';
+      if(carrito.length === 0){ cont.innerHTML = '<div class="muted">Tu carrito está vacío.</div>'; }
+      carrito.forEach(i => {
+        const p = CATALOGO.find(x => x.id === i.id);
+        const img = p?.imagen || '';
+        const el = document.createElement('div');
+        el.className = 'cart-item';
+        el.innerHTML = `
+          <img src="${img}" alt="${i.nombre}" />
+          <div>
+            <div style="font-weight:700">${i.nombre}</div>
+            <div class="muted" style="font-size:12px">${fmt(i.precio)} c/u</div>
+            <div class="qty" style="margin-top:6px">
+              <button class="btn" data-dec="${i.id}">–</button>
+              <input class="input" style="width:64px" type="number" min="1" value="${i.qty}" data-qty="${i.id}" />
+              <button class="btn" data-inc="${i.id}">+</button>
+              <button class="btn btn-danger" data-del="${i.id}" title="Quitar">🗑</button>
+            </div>
+          </div>
+          <div class="price">${fmt(i.precio * i.qty)}</div>
+        `;
+        cont.appendChild(el);
+      });
+      // Listeners
+      cont.querySelectorAll('button[data-dec]').forEach(b=> b.onclick = ()=> {
+        const it = carrito.find(x => x.id === b.dataset.dec); if(!it) return; updateQty(it.id, it.qty - 1);
+      });
+      cont.querySelectorAll('button[data-inc]').forEach(b=> b.onclick = ()=> {
+        const it = carrito.find(x => x.id === b.dataset.inc); if(!it) return; updateQty(it.id, it.qty + 1);
+      });
+      cont.querySelectorAll('button[data-del]').forEach(b=> b.onclick = ()=> removeFromCart(b.dataset.del));
+      cont.querySelectorAll('input[data-qty]').forEach(inp => inp.onchange = ()=> updateQty(inp.dataset.qty, parseInt(inp.value || '1', 10)));
+
+      // Totales
+      $('#cartTotal').textContent = fmt(cartTotal());
+    }
+
+    function persist(){ if(sucursal) localStorage.setItem(keyCart(), JSON.stringify(carrito)); }
+
+    // ====== Envíos / Retiro ======
+    function prepararEnvios(){
+      const metodo = $('#metodoEntrega');
+      const zona = $('#zonaEnvio');
+      const dir = $('#direccionCliente');
+
+      // Cargar zonas de la sucursal
+      zona.innerHTML = '';
+      sucursal.zonasEnvio.forEach(z => {
+        const o = document.createElement('option');
+        o.value = z.id; o.textContent = `${z.nombre} (${fmt(z.costo)})`;
+        zona.appendChild(o);
+      });
+
+      const syncUI = () => {
+        const isEnvio = metodo.value === 'envio';
+        zona.classList.toggle('hidden', !isEnvio);
+        dir.classList.toggle('hidden', !isEnvio);
+        renderCart();
+      };
+
+      metodo.onchange = syncUI;
+      zona.onchange = ()=> $('#cartTotal').textContent = fmt(cartTotal());
+      syncUI();
+    }
+
+    function calcEnvio(){
+      if($('#metodoEntrega').value !== 'envio') return 0;
+      const zonaId = $('#zonaEnvio').value;
+      const z = sucursal.zonasEnvio.find(x => x.id === zonaId);
+      return z ? z.costo : 0;
+    }
+
+    // ====== Checkout (WhatsApp) ======
+    function checkout(){
+      if(!sucursal) return;
+      if(carrito.length === 0){ alert('Tu carrito está vacío'); return; }
+      const nombre = ($('#nombreCliente').value || '').trim();
+      if(!nombre){ alert('Ingresá tu nombre'); return; }
+      const metodo = $('#metodoEntrega').value;
+      const envioTxt = metodo === 'envio' ? `\nEntrega: Envío a domicilio (zona: ${$('#zonaEnvio').selectedOptions[0]?.textContent})\nDirección: ${($('#direccionCliente').value||'').trim()}` : '\nEntrega: Retiro en sucursal';
+      const subtotal = carrito.reduce((acc, i) => acc + i.precio * i.qty, 0);
+      const envio = calcEnvio();
+      const total = subtotal + envio;
+
+      let msg = `Hola Nutrigo! Soy ${nombre}.\nQuiero hacer un pedido en *${sucursal.nombre}*:`;
+      carrito.forEach(i => msg += `\n• ${i.nombre} x${i.qty} — ${fmt(i.precio * i.qty)}`);
+      msg += `\nSubtotal: ${fmt(subtotal)}`;
+      if(envio>0) msg += `\nEnvío: ${fmt(envio)}`;
+      msg += `\nTotal: *${fmt(total)}*`;
+      msg += `\n${envioTxt}`;
+      msg += `\n\nMuchas gracias!`;
+
+      const url = `https://wa.me/${sucursal.telefono}?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank');
+    }
+
+    // ====== Acciones ======
+    $('#btnCheckout').addEventListener('click', checkout);
+    $('#btnVaciar').addEventListener('click', vaciarCarrito);
+
+    // Atajo: ver teléfonos en un modal simple
+    $('#btnVerPedidos').addEventListener('click', () => {
+      const info = SUCURSALES.map(s => `• ${s.nombre}: wa.me/${s.telefono}`).join('\n');
+      alert(`WhatsApp por sucursal:\n\n${info}\n\n(Recordá reemplazar los teléfonos por los reales)`);
+    });
+
+    // ====== Init ======
+    renderSucursales();
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
